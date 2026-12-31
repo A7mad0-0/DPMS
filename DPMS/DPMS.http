@@ -3,9 +3,95 @@
 GET {{DPMS_HostAddress}}/openapi/v1.json
 Accept: application/json
 
-###
-
-GET {{DPMS_HostAddress}}/weatherforecast/
+### List active patients (default)
+GET {{DPMS_HostAddress}}/api/Patients
 Accept: application/json
 
-###
+### Search by name (case-insensitive)
+GET {{DPMS_HostAddress}}/api/Patients?name=vALe
+Accept: application/json
+
+### Combine name, phone number, gender and status filters
+GET {{DPMS_HostAddress}}/api/Patients?name=Vale&phoneNumber=0101&gender=female&isActive=true
+Accept: application/json
+
+### List inactive patients
+GET {{DPMS_HostAddress}}/api/Patients?isActive=false
+Accept: application/json
+
+### Get one patient
+GET {{DPMS_HostAddress}}/api/Patients/1
+Accept: application/json
+
+### Create a patient (201). Run this before the update and delete requests.
+# @name createPatient
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": "Lena",
+  "lastName": "Birch",
+  "nationalId": "MOCK-006",
+  "birthDate": "1994-03-21",
+  "gender": "Female",
+  "phoneNumber": "202-555-0106",
+  "email": "lena.birch@example.com",
+  "address": "8 Example Street, Sampletown"
+}
+
+### Update the created patient (200)
+PUT {{DPMS_HostAddress}}/api/Patients/{{createPatient.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "firstName": "Lena",
+  "lastName": "Birch",
+  "nationalId": "MOCK-006",
+  "birthDate": "1994-03-21",
+  "gender": "Female",
+  "phoneNumber": "202-555-0116",
+  "email": "lena.birch@example.com",
+  "address": "10 Example Street, Sampletown"
+}
+
+### Soft-delete the created patient (204)
+DELETE {{DPMS_HostAddress}}/api/Patients/{{createPatient.response.body.$.id}}
+
+### Missing patient (404)
+GET {{DPMS_HostAddress}}/api/Patients/999999
+Accept: application/json
+
+### Duplicate national ID (409)
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": "Ellis",
+  "lastName": "Lake",
+  "nationalId": "MOCK-001",
+  "birthDate": "1990-08-10",
+  "gender": "Male",
+  "phoneNumber": "202-555-0107"
+}
+
+### Missing required fields and invalid contact details (400)
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": " ",
+  "phoneNumber": "not-a-phone",
+  "email": "invalid-email"
+}
+
+### Future birth date (400)
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": "Ellis",
+  "lastName": "Lake",
+  "birthDate": "2999-01-01",
+  "gender": "Male",
+  "phoneNumber": "202-555-0107"
+}
