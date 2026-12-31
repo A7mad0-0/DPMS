@@ -3,78 +3,8 @@
 GET {{DPMS_HostAddress}}/openapi/v1.json
 Accept: application/json
 
-### List active patients (default)
-GET {{DPMS_HostAddress}}/api/Patients
-Accept: application/json
-
-### Search by name (case-insensitive)
-GET {{DPMS_HostAddress}}/api/Patients?name=vALe
-Accept: application/json
-
-### Combine name, phone number, gender and status filters
-GET {{DPMS_HostAddress}}/api/Patients?name=Vale&phoneNumber=0101&gender=female&isActive=true
-Accept: application/json
-
-### List inactive patients
-GET {{DPMS_HostAddress}}/api/Patients?isActive=false
-Accept: application/json
-
-### Get one patient
-GET {{DPMS_HostAddress}}/api/Patients/1
-Accept: application/json
-
-### Create a patient (201). Run this before the update and delete requests.
-# @name createPatient
-POST {{DPMS_HostAddress}}/api/Patients
-Content-Type: application/json
-
-{
-  "firstName": "Lena",
-  "lastName": "Birch",
-  "nationalId": "MOCK-006",
-  "birthDate": "1994-03-21",
-  "gender": "Female",
-  "phoneNumber": "202-555-0106",
-  "email": "lena.birch@example.com",
-  "address": "8 Example Street, Sampletown"
-}
-
-### Update the created patient (200)
-PUT {{DPMS_HostAddress}}/api/Patients/{{createPatient.response.body.$.id}}
-Content-Type: application/json
-
-{
-  "firstName": "Lena",
-  "lastName": "Birch",
-  "nationalId": "MOCK-006",
-  "birthDate": "1994-03-21",
-  "gender": "Female",
-  "phoneNumber": "202-555-0116",
-  "email": "lena.birch@example.com",
-  "address": "10 Example Street, Sampletown"
-}
-
-### Soft-delete the created patient (204)
-DELETE {{DPMS_HostAddress}}/api/Patients/{{createPatient.response.body.$.id}}
-
-### Missing patient (404)
-GET {{DPMS_HostAddress}}/api/Patients/999999
-Accept: application/json
-
-### Duplicate national ID (409)
-POST {{DPMS_HostAddress}}/api/Patients
-Content-Type: application/json
-
-{
-  "firstName": "Ellis",
-  "lastName": "Lake",
-  "nationalId": "MOCK-001",
-  "birthDate": "1990-08-10",
-  "gender": "Male",
-  "phoneNumber": "202-555-0107"
-}
-
-### Missing required fields and invalid contact details (400)
+### Step 5: validation examples that run before database access
+# Missing required patient fields and invalid contact details (400)
 POST {{DPMS_HostAddress}}/api/Patients
 Content-Type: application/json
 
@@ -95,3 +25,194 @@ Content-Type: application/json
   "gender": "Male",
   "phoneNumber": "202-555-0107"
 }
+
+### Missing specialty name (400)
+POST {{DPMS_HostAddress}}/api/Specialties
+Content-Type: application/json
+
+{
+  "name": " "
+}
+
+### Missing hire date and specialty ID (400)
+POST {{DPMS_HostAddress}}/api/Dentists
+Content-Type: application/json
+
+{
+  "firstName": "Adrian",
+  "lastName": "Vale",
+  "phoneNumber": "202-555-0121",
+  "licenseNumber": "DENT-MOCK-001"
+}
+
+### The remaining examples require the Step 6 database. Run them in order on a fresh database.
+# Create a patient (201)
+# @name createPatient
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": "Lena",
+  "lastName": "Birch",
+  "nationalId": "MOCK-006",
+  "birthDate": "1994-03-21",
+  "gender": "Female",
+  "phoneNumber": "202-555-0106",
+  "email": "lena.birch@example.com",
+  "address": "8 Example Street, Sampletown"
+}
+
+### List active patients (default)
+GET {{DPMS_HostAddress}}/api/Patients
+
+### Combine patient name, phone number, gender and status filters
+GET {{DPMS_HostAddress}}/api/Patients?name=bIRch&phoneNumber=0106&gender=female&isActive=true
+
+### Get the created patient
+GET {{DPMS_HostAddress}}/api/Patients/{{createPatient.response.body.$.id}}
+
+### Update the created patient (200)
+PUT {{DPMS_HostAddress}}/api/Patients/{{createPatient.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "firstName": "Lena",
+  "lastName": "Birch",
+  "nationalId": "MOCK-006",
+  "birthDate": "1994-03-21",
+  "gender": "Female",
+  "phoneNumber": "202-555-0116",
+  "email": "lena.birch@example.com",
+  "address": "10 Example Street, Sampletown"
+}
+
+### Duplicate national ID (409)
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": "Ellis",
+  "lastName": "Lake",
+  "nationalId": "mock-006",
+  "birthDate": "1990-08-10",
+  "gender": "Male",
+  "phoneNumber": "202-555-0107"
+}
+
+### Soft-delete the created patient (204)
+DELETE {{DPMS_HostAddress}}/api/Patients/{{createPatient.response.body.$.id}}
+
+### List inactive patients
+GET {{DPMS_HostAddress}}/api/Patients?isActive=false
+
+### Missing patient (404)
+GET {{DPMS_HostAddress}}/api/Patients/999999
+
+### Create a specialty before assigning a dentist (201)
+# @name createSpecialty
+POST {{DPMS_HostAddress}}/api/Specialties
+Content-Type: application/json
+
+{
+  "name": "Orthodontics",
+  "description": "Teeth and jaw alignment"
+}
+
+### Search active specialties
+GET {{DPMS_HostAddress}}/api/Specialties?name=ortho&isActive=true
+
+### Get the created specialty
+GET {{DPMS_HostAddress}}/api/Specialties/{{createSpecialty.response.body.$.id}}
+
+### Update the specialty (200)
+PUT {{DPMS_HostAddress}}/api/Specialties/{{createSpecialty.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "name": "Orthodontics",
+  "description": "Braces and aligners"
+}
+
+### Duplicate specialty name (409)
+POST {{DPMS_HostAddress}}/api/Specialties
+Content-Type: application/json
+
+{
+  "name": " orthodontics "
+}
+
+### Create a dentist with the new specialty (201)
+# @name createDentist
+POST {{DPMS_HostAddress}}/api/Dentists
+Content-Type: application/json
+
+{
+  "firstName": "Adrian",
+  "lastName": "Vale",
+  "phoneNumber": "202-555-0121",
+  "email": "adrian.vale@example.com",
+  "licenseNumber": "DENT-MOCK-001",
+  "hireDate": "2025-06-15",
+  "specialtyId": {{createSpecialty.response.body.$.id}}
+}
+
+### Combine all dentist filters
+GET {{DPMS_HostAddress}}/api/Dentists?name=vale&phoneNumber=0121&licenseNumber=mock&specialtyId={{createSpecialty.response.body.$.id}}&isActive=true
+
+### Get the dentist with the specialty name
+GET {{DPMS_HostAddress}}/api/Dentists/{{createDentist.response.body.$.id}}
+
+### Update the dentist (200)
+PUT {{DPMS_HostAddress}}/api/Dentists/{{createDentist.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "firstName": "Adrian",
+  "lastName": "Vale",
+  "phoneNumber": "202-555-0122",
+  "email": "adrian.vale@example.com",
+  "licenseNumber": "DENT-MOCK-001",
+  "hireDate": "2025-06-15",
+  "specialtyId": {{createSpecialty.response.body.$.id}}
+}
+
+### Duplicate license (409)
+POST {{DPMS_HostAddress}}/api/Dentists
+Content-Type: application/json
+
+{
+  "firstName": "Robin",
+  "lastName": "Lake",
+  "phoneNumber": "202-555-0123",
+  "licenseNumber": "dent-mock-001",
+  "hireDate": "2025-08-01",
+  "specialtyId": {{createSpecialty.response.body.$.id}}
+}
+
+### Cannot deactivate a specialty with an active dentist (409)
+DELETE {{DPMS_HostAddress}}/api/Specialties/{{createSpecialty.response.body.$.id}}
+
+### Soft-delete the dentist (204)
+DELETE {{DPMS_HostAddress}}/api/Dentists/{{createDentist.response.body.$.id}}
+
+### Now the specialty can be deactivated (204)
+DELETE {{DPMS_HostAddress}}/api/Specialties/{{createSpecialty.response.body.$.id}}
+
+### Inactive specialty assignment (400)
+POST {{DPMS_HostAddress}}/api/Dentists
+Content-Type: application/json
+
+{
+  "firstName": "Robin",
+  "lastName": "Lake",
+  "phoneNumber": "202-555-0123",
+  "licenseNumber": "DENT-MOCK-002",
+  "hireDate": "2025-08-01",
+  "specialtyId": {{createSpecialty.response.body.$.id}}
+}
+
+### List inactive dentists
+GET {{DPMS_HostAddress}}/api/Dentists?isActive=false
+
+### List inactive specialties
+GET {{DPMS_HostAddress}}/api/Specialties?isActive=false
