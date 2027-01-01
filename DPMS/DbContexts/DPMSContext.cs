@@ -45,5 +45,6 @@ namespace DPMS.DbContexts
         public DbSet<Dentist> Dentists { get; set; }
         public DbSet<Specialty> Specialties { get; set; }
         public DbSet<Lookup> Lookups { get; set; }
+        public DbSet<User> Users { get; set; }
     }
 }

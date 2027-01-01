@@ -350,3 +350,64 @@ GET {{DPMS_HostAddress}}/api/Dentists?isActive=false
 
 ### List inactive specialties
 GET {{DPMS_HostAddress}}/api/Specialties?isActive=false
+
+### Step 8A: missing username (400)
+POST {{DPMS_HostAddress}}/api/Auth/Login
+Content-Type: application/json
+
+{
+  "password": "<fictional-input>"
+}
+
+### Missing password (400)
+POST {{DPMS_HostAddress}}/api/Auth/Login
+Content-Type: application/json
+
+{
+  "username": "fictional-user"
+}
+
+### Empty username (400)
+POST {{DPMS_HostAddress}}/api/Auth/Login
+Content-Type: application/json
+
+{
+  "username": "",
+  "password": "<fictional-input>"
+}
+
+### Empty password (400)
+POST {{DPMS_HostAddress}}/api/Auth/Login
+Content-Type: application/json
+
+{
+  "username": "fictional-user",
+  "password": ""
+}
+
+### Password exceeding 72 UTF-8 bytes (400)
+POST {{DPMS_HostAddress}}/api/Auth/Login
+Content-Type: application/json
+
+{
+  "username": "fictional-user",
+  "password": "<fictional-input-intentionally-longer-than-the-seventy-two-byte-bcrypt-limit>"
+}
+
+### Invalid username (401) - requires Phase 8B database setup
+POST {{DPMS_HostAddress}}/api/Auth/Login
+Content-Type: application/json
+
+{
+  "username": "fictional-missing-user",
+  "password": "<fictional-input>"
+}
+
+### Incorrect password (401) - requires Phase 8B database setup
+POST {{DPMS_HostAddress}}/api/Auth/Login
+Content-Type: application/json
+
+{
+  "username": "<phase-8b-test-username>",
+  "password": "<intentionally-incorrect-input>"
+}

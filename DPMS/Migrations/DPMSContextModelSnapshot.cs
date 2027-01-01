@@ -16,7 +16,7 @@ partial class DPMSContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101151451_PatientsLookupsRelation";
+    public override string LastMigrationId => "20270101154855_CreateUsers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -300,6 +300,37 @@ partial class DPMSContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Specialties");
+            });
+
+        modelBuilder.Entity("DPMS.Models.User", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("HashedPassword")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("IsAdmin")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Username")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Username")
+                    .IsUnique();
+
+                b.ToTable("Users");
             });
 
         modelBuilder.Entity("DPMS.Models.Dentist", b =>
