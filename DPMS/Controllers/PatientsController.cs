@@ -1,14 +1,19 @@
 using DPMS.DbContexts;
 using DPMS.DTOs.PatientDto;
+using DPMS.DTOs.Shared;
+using DPMS.Enums;
 using DPMS.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace DPMS.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Admin,Dentist")]
     public class PatientsController : ControllerBase
     {
         private const string NationalIdIndex = "IX_Patients_NationalId";
@@ -21,6 +26,44 @@ namespace DPMS.Controllers
             _logger = logger;
         }
 
+        private IQueryable<Patient> AccessiblePatients()
+        {
+            var role = User.FindFirst(ClaimTypes.Role)?.Value;
+            if (role == "Admin")
+            {
+                return _dbContext.Patients;
+            }
+
+            // A cancelled booking alone does not grant access to a patient.
+            var userId = long.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+            return _dbContext.Patients.Where(patient => _dbContext.Appointments.Any(x =>
+                x.PatientId == patient.Id && x.Dentist!.UserId == userId && x.Dentist.IsActive &&
+                x.AppointmentStatus!.MinorCode != (int)AppointmentStatusMinorCodes.Cancelled));
+        }
+
+        [HttpGet("list")]
+        public IActionResult List()
+        {
+            try
+            {
+                var data = from patient in AccessiblePatients()
+                           where patient.IsActive
+                           orderby patient.FirstName, patient.LastName, patient.Id
+                           select new ListDto
+                           {
+                               Id = patient.Id,
+                               Name = patient.FirstName + " " + patient.LastName
+                           };
+
+                return Ok(data.ToList());
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Error listing patients: {ErrorType}", ex.GetType().Name);
+                return StatusCode(500, "An unexpected error occurred.");
+            }
+        }
+
         [HttpGet]
         public IActionResult GetByCriteria([FromQuery] SearchPatientDto searchPatientDto)
         {
@@ -30,7 +73,7 @@ namespace DPMS.Controllers
                 var name = searchPatientDto.Name?.Trim().ToUpper();
                 var phoneNumber = searchPatientDto.PhoneNumber?.Trim();
 
-                var data = from patient in _dbContext.Patients
+                var data = from patient in AccessiblePatients()
                            from lookup in _dbContext.Lookups
                                .Where(x => x.Id == patient.GenderId)
                                .DefaultIfEmpty() // Left Join
@@ -71,7 +114,7 @@ namespace DPMS.Controllers
         {
             try
             {
-                var data = _dbContext.Patients.Select(x => new PatientDto
+                var data = AccessiblePatients().Select(x => new PatientDto
                 {
                     Id = x.Id,
                     FirstName = x.FirstName,
@@ -102,6 +145,7 @@ namespace DPMS.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         public IActionResult Create([FromBody] SavePatientDto patientDto)
         {
             try
@@ -137,7 +181,7 @@ namespace DPMS.Controllers
 
                 var gender = _dbContext.Lookups.FirstOrDefault(x =>
                     x.Id == patientDto.GenderId &&
-                    x.MajorCode == 0 &&
+                    x.MajorCode == (int)LookupMajorCodes.PatientGender &&
                     x.MinorCode > 0);
 
                 if (gender == null)
@@ -210,6 +254,7 @@ namespace DPMS.Controllers
         }
 
         [HttpPut("{id:long}")]
+        [Authorize(Roles = "Admin")]
         public IActionResult Update(long id, [FromBody] SavePatientDto patientDto)
         {
             try
@@ -251,7 +296,7 @@ namespace DPMS.Controllers
 
                 var gender = _dbContext.Lookups.FirstOrDefault(x =>
                     x.Id == patientDto.GenderId &&
-                    x.MajorCode == 0 &&
+                    x.MajorCode == (int)LookupMajorCodes.PatientGender &&
                     x.MinorCode > 0);
 
                 if (gender == null)
@@ -318,6 +363,7 @@ namespace DPMS.Controllers
         }
 
         [HttpDelete("{id:long}")]
+        [Authorize(Roles = "Admin")]
         public IActionResult Delete(long id)
         {
             try

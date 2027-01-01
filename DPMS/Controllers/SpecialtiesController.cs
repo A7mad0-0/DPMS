@@ -1,6 +1,8 @@
 using DPMS.DbContexts;
 using DPMS.DTOs.SpecialtyDto;
+using DPMS.DTOs.Shared;
 using DPMS.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +11,7 @@ namespace DPMS.Controllers
 {
         [Route("api/[controller]")]
         [ApiController]
+        [Authorize(Roles = "Admin,Dentist")]
         public class SpecialtiesController : ControllerBase
         {
                 private const string NameIndex = "IX_Specialties_Name";
@@ -19,6 +22,29 @@ namespace DPMS.Controllers
                 {
                         _dbContext = dbContext;
                         _logger = logger;
+                }
+
+                [HttpGet("list")]
+                public IActionResult List()
+                {
+                        try
+                        {
+                                var data = from specialty in _dbContext.Specialties
+                                           where specialty.IsActive
+                                           orderby specialty.Name
+                                           select new ListDto
+                                           {
+                                                   Id = specialty.Id,
+                                                   Name = specialty.Name
+                                           };
+
+                                return Ok(data.ToList());
+                        }
+                        catch (Exception ex)
+                        {
+                                _logger.LogError("Error listing specialties: {ErrorType}", ex.GetType().Name);
+                                return StatusCode(500, "An unexpected error occurred.");
+                        }
                 }
 
                 [HttpGet]
@@ -78,6 +104,7 @@ namespace DPMS.Controllers
                 }
 
                 [HttpPost]
+                [Authorize(Roles = "Admin")]
                 public IActionResult Create([FromBody] SaveSpecialtyDto specialtyDto)
                 {
                         try
@@ -143,6 +170,7 @@ namespace DPMS.Controllers
                 }
 
                 [HttpPut("{id:long}")]
+                [Authorize(Roles = "Admin")]
                 public IActionResult Update(long id, [FromBody] SaveSpecialtyDto specialtyDto)
                 {
                         try
@@ -207,6 +235,7 @@ namespace DPMS.Controllers
                 }
 
                 [HttpDelete("{id:long}")]
+                [Authorize(Roles = "Admin")]
                 public IActionResult Delete(long id)
                 {
                         try

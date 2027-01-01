@@ -16,7 +16,7 @@ partial class DPMSContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20270101154855_CreateUsers";
+    public override string LastMigrationId => "20270101200541_CreateAppointments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,47 @@ partial class DPMSContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.Entity("DPMS.Models.Appointment", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<long>("AppointmentStatusId")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime>("CreationDate")
+                    .HasColumnType("datetime2");
+
+                b.Property<long>("DentistId")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime>("EndDate")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<long>("PatientId")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime>("StartDate")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AppointmentStatusId");
+
+                b.HasIndex("DentistId", "StartDate", "EndDate");
+
+                b.HasIndex("PatientId", "StartDate", "EndDate");
+
+                b.ToTable("Appointments");
+            });
 
         modelBuilder.Entity("DPMS.Models.Dentist", b =>
             {
@@ -68,12 +109,19 @@ partial class DPMSContextModelSnapshot : ModelSnapshot
                 b.Property<long>("SpecialtyId")
                     .HasColumnType("bigint");
 
+                b.Property<long?>("UserId")
+                    .HasColumnType("bigint");
+
                 b.HasKey("Id");
 
                 b.HasIndex("LicenseNumber")
                     .IsUnique();
 
                 b.HasIndex("SpecialtyId");
+
+                b.HasIndex("UserId")
+                    .IsUnique()
+                    .HasFilter("[UserId] IS NOT NULL");
 
                 b.ToTable("Dentists");
             });
@@ -333,6 +381,33 @@ partial class DPMSContextModelSnapshot : ModelSnapshot
                 b.ToTable("Users");
             });
 
+        modelBuilder.Entity("DPMS.Models.Appointment", b =>
+            {
+                b.HasOne("DPMS.Models.Lookup", "AppointmentStatus")
+                    .WithMany()
+                    .HasForeignKey("AppointmentStatusId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("DPMS.Models.Dentist", "Dentist")
+                    .WithMany()
+                    .HasForeignKey("DentistId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("DPMS.Models.Patient", "Patient")
+                    .WithMany()
+                    .HasForeignKey("PatientId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("AppointmentStatus");
+
+                b.Navigation("Dentist");
+
+                b.Navigation("Patient");
+            });
+
         modelBuilder.Entity("DPMS.Models.Dentist", b =>
             {
                 b.HasOne("DPMS.Models.Specialty", "Specialty")
@@ -341,7 +416,14 @@ partial class DPMSContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
+                b.HasOne("DPMS.Models.User", "User")
+                    .WithOne()
+                    .HasForeignKey("DPMS.Models.Dentist", "UserId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.Navigation("Specialty");
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("DPMS.Models.Patient", b =>

@@ -32,6 +32,12 @@ namespace DPMS.Models
         [DeleteBehavior(DeleteBehavior.Restrict)]
         public Specialty? Specialty { get; set; } // Navigation Property
 
+        [ForeignKey("User")]
+        public long? UserId { get; set; }
+
+        [DeleteBehavior(DeleteBehavior.Restrict)]
+        public User? User { get; set; }
+
         public bool IsActive { get; set; } = true;
     }
 }

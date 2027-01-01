@@ -1,11 +1,45 @@
-@DPMS_HostAddress = http://localhost:5230
+@DPMS_HostAddress = https://localhost:7271
+# Apply the migrations first. Provide username, password, dentistUsername and
+# dentistPassword privately in your HTTP client. Use fictional data for writes.
+@token = {{login.response.body.$.token}}
 
+### Development OpenAPI
 GET {{DPMS_HostAddress}}/openapi/v1.json
 Accept: application/json
 
-### Step 5: validation examples that run before database access
+### Login (200: token and role). Use an Admin for management requests.
+# @name login
+POST {{DPMS_HostAddress}}/api/Auth/Login
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "password": "{{password}}"
+}
+
+### Missing token (401)
+GET {{DPMS_HostAddress}}/api/Patients
+
+### Invalid token (401)
+GET {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer invalid-test-token
+
+### Patient gender options
+GET {{DPMS_HostAddress}}/api/Lookups/by-major-code/0
+Authorization: Bearer {{token}}
+
+### Appointment status options
+GET {{DPMS_HostAddress}}/api/Lookups/by-major-code/1
+Authorization: Bearer {{token}}
+
+### Payment method options (Admin only)
+GET {{DPMS_HostAddress}}/api/Lookups/by-major-code/2
+Authorization: Bearer {{token}}
+
+### Step 5: validation examples
 # Missing required patient fields and invalid contact details (400)
 POST {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -16,6 +50,7 @@ Content-Type: application/json
 
 ### Future birth date (400)
 POST {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -28,6 +63,7 @@ Content-Type: application/json
 
 ### Missing GenderId (400)
 POST {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -39,6 +75,7 @@ Content-Type: application/json
 
 ### Null GenderId (400)
 POST {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -51,6 +88,7 @@ Content-Type: application/json
 
 ### A legacy Gender string cannot replace GenderId (400)
 POST {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -63,6 +101,7 @@ Content-Type: application/json
 
 ### Missing specialty name (400)
 POST {{DPMS_HostAddress}}/api/Specialties
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -71,19 +110,22 @@ Content-Type: application/json
 
 ### Missing hire date and specialty ID (400)
 POST {{DPMS_HostAddress}}/api/Dentists
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
+  "username": "{{dentistUsername}}",
+  "password": "{{dentistPassword}}",
   "firstName": "Adrian",
   "lastName": "Vale",
   "phoneNumber": "202-555-0121",
   "licenseNumber": "DENT-MOCK-001"
 }
 
-### All remaining examples require the Phase 7B migration (PatientsLookupsRelation) to be applied first.
-# Run in order on a fresh database. Create a patient with GenderId = 3 (Female, 201).
+### Create a patient with GenderId = 3 (Female, 201)
 # @name createPatient
 POST {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -99,6 +141,7 @@ Content-Type: application/json
 
 ### Create a patient with GenderId = 2 (Male, 201)
 POST {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -111,6 +154,7 @@ Content-Type: application/json
 
 ### Create a patient with GenderId = 4 (Other, 201)
 POST {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -123,6 +167,7 @@ Content-Type: application/json
 
 ### Create a patient with GenderId = 5 (Prefer not to say, 201)
 POST {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -135,6 +180,7 @@ Content-Type: application/json
 
 ### Nonexistent GenderId (400)
 POST {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -147,6 +193,7 @@ Content-Type: application/json
 
 ### Patient Gender group header (400)
 POST {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -159,6 +206,7 @@ Content-Type: application/json
 
 ### Appointment Status group header (400)
 POST {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -171,6 +219,7 @@ Content-Type: application/json
 
 ### Appointment Status option (Scheduled, 400)
 POST {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -183,6 +232,7 @@ Content-Type: application/json
 
 ### Payment Method option (Cash, 400)
 POST {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -195,18 +245,23 @@ Content-Type: application/json
 
 ### List active patients (default)
 GET {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer {{token}}
 
 ### Search active patients by GenderId
 GET {{DPMS_HostAddress}}/api/Patients?genderId=2
+Authorization: Bearer {{token}}
 
 ### Combine patient name, phone number, gender and status filters
 GET {{DPMS_HostAddress}}/api/Patients?name=bIRch&phoneNumber=0106&genderId=3&isActive=true
+Authorization: Bearer {{token}}
 
 ### Get the created patient
 GET {{DPMS_HostAddress}}/api/Patients/{{createPatient.response.body.$.id}}
+Authorization: Bearer {{token}}
 
 ### Update the created patient's GenderId from 3 to 5 (200)
 PUT {{DPMS_HostAddress}}/api/Patients/{{createPatient.response.body.$.id}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -222,6 +277,7 @@ Content-Type: application/json
 
 ### Duplicate national ID (409)
 POST {{DPMS_HostAddress}}/api/Patients
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -233,18 +289,14 @@ Content-Type: application/json
   "phoneNumber": "202-555-0107"
 }
 
-### Soft-delete the created patient (204)
-DELETE {{DPMS_HostAddress}}/api/Patients/{{createPatient.response.body.$.id}}
-
-### List inactive patients
-GET {{DPMS_HostAddress}}/api/Patients?isActive=false
-
 ### Missing patient (404)
 GET {{DPMS_HostAddress}}/api/Patients/999999
+Authorization: Bearer {{token}}
 
 ### Create a specialty before assigning a dentist (201)
 # @name createSpecialty
 POST {{DPMS_HostAddress}}/api/Specialties
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -254,12 +306,15 @@ Content-Type: application/json
 
 ### Search active specialties
 GET {{DPMS_HostAddress}}/api/Specialties?name=ortho&isActive=true
+Authorization: Bearer {{token}}
 
 ### Get the created specialty
 GET {{DPMS_HostAddress}}/api/Specialties/{{createSpecialty.response.body.$.id}}
+Authorization: Bearer {{token}}
 
 ### Update the specialty (200)
 PUT {{DPMS_HostAddress}}/api/Specialties/{{createSpecialty.response.body.$.id}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -269,6 +324,7 @@ Content-Type: application/json
 
 ### Duplicate specialty name (409)
 POST {{DPMS_HostAddress}}/api/Specialties
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -278,9 +334,12 @@ Content-Type: application/json
 ### Create a dentist with the new specialty (201)
 # @name createDentist
 POST {{DPMS_HostAddress}}/api/Dentists
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
+  "username": "{{dentistUsername}}",
+  "password": "{{dentistPassword}}",
   "firstName": "Adrian",
   "lastName": "Vale",
   "phoneNumber": "202-555-0121",
@@ -292,12 +351,15 @@ Content-Type: application/json
 
 ### Combine all dentist filters
 GET {{DPMS_HostAddress}}/api/Dentists?name=vale&phoneNumber=0121&licenseNumber=mock&specialtyId={{createSpecialty.response.body.$.id}}&isActive=true
+Authorization: Bearer {{token}}
 
 ### Get the dentist with the specialty name
 GET {{DPMS_HostAddress}}/api/Dentists/{{createDentist.response.body.$.id}}
+Authorization: Bearer {{token}}
 
 ### Update the dentist (200)
 PUT {{DPMS_HostAddress}}/api/Dentists/{{createDentist.response.body.$.id}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -312,9 +374,12 @@ Content-Type: application/json
 
 ### Duplicate license (409)
 POST {{DPMS_HostAddress}}/api/Dentists
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
+  "username": "fictional-duplicate-test",
+  "password": "{{dentistPassword}}",
   "firstName": "Robin",
   "lastName": "Lake",
   "phoneNumber": "202-555-0123",
@@ -325,18 +390,102 @@ Content-Type: application/json
 
 ### Cannot deactivate a specialty with an active dentist (409)
 DELETE {{DPMS_HostAddress}}/api/Specialties/{{createSpecialty.response.body.$.id}}
+Authorization: Bearer {{token}}
 
-### Soft-delete the dentist (204)
-DELETE {{DPMS_HostAddress}}/api/Dentists/{{createDentist.response.body.$.id}}
+### Specialty dropdown
+GET {{DPMS_HostAddress}}/api/Specialties/list
+Authorization: Bearer {{token}}
 
-### Now the specialty can be deactivated (204)
-DELETE {{DPMS_HostAddress}}/api/Specialties/{{createSpecialty.response.body.$.id}}
+### Dentist dropdown
+GET {{DPMS_HostAddress}}/api/Dentists/list
+Authorization: Bearer {{token}}
 
-### Inactive specialty assignment (400)
-POST {{DPMS_HostAddress}}/api/Dentists
+### Patient dropdown
+GET {{DPMS_HostAddress}}/api/Patients/list
+Authorization: Bearer {{token}}
+
+### Schedule an appointment (201). Supply UTC or an explicit offset.
+# @name createAppointment
+POST {{DPMS_HostAddress}}/api/Appointments
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
+  "patientId": {{createPatient.response.body.$.id}},
+  "dentistId": {{createDentist.response.body.$.id}},
+  "appointmentStatusId": 7,
+  "startDate": "2030-06-04T09:00:00Z",
+  "endDate": "2030-06-04T09:30:00Z",
+  "notes": "Fictional visit"
+}
+
+### Search appointments by patient, dentist, status and time range
+GET {{DPMS_HostAddress}}/api/Appointments?patientId={{createPatient.response.body.$.id}}&dentistId={{createDentist.response.body.$.id}}&appointmentStatusId=7&startDate=2030-06-04T00:00:00Z&endDate=2030-06-05T00:00:00Z
+Authorization: Bearer {{token}}
+
+### Get appointment
+GET {{DPMS_HostAddress}}/api/Appointments/{{createAppointment.response.body.$.id}}
+Authorization: Bearer {{token}}
+
+### Confirm the appointment (200)
+PUT {{DPMS_HostAddress}}/api/Appointments/{{createAppointment.response.body.$.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "patientId": {{createPatient.response.body.$.id}},
+  "dentistId": {{createDentist.response.body.$.id}},
+  "appointmentStatusId": 8,
+  "startDate": "2030-06-04T09:00:00Z",
+  "endDate": "2030-06-04T09:30:00Z"
+}
+
+### Dentist login
+# @name dentistLogin
+POST {{DPMS_HostAddress}}/api/Auth/Login
+Content-Type: application/json
+
+{
+  "username": "{{dentistUsername}}",
+  "password": "{{dentistPassword}}"
+}
+
+### Assigned patients only
+GET {{DPMS_HostAddress}}/api/Patients/list
+Authorization: Bearer {{dentistLogin.response.body.$.token}}
+
+### Dentist cannot cancel appointments (403)
+DELETE {{DPMS_HostAddress}}/api/Appointments/{{createAppointment.response.body.$.id}}
+Authorization: Bearer {{dentistLogin.response.body.$.token}}
+
+### Cancel the appointment as Admin (204)
+DELETE {{DPMS_HostAddress}}/api/Appointments/{{createAppointment.response.body.$.id}}
+Authorization: Bearer {{token}}
+
+### Soft-delete the created patient (204)
+DELETE {{DPMS_HostAddress}}/api/Patients/{{createPatient.response.body.$.id}}
+Authorization: Bearer {{token}}
+
+### List inactive patients
+GET {{DPMS_HostAddress}}/api/Patients?isActive=false
+Authorization: Bearer {{token}}
+
+### Soft-delete the dentist (204)
+DELETE {{DPMS_HostAddress}}/api/Dentists/{{createDentist.response.body.$.id}}
+Authorization: Bearer {{token}}
+
+### Now the specialty can be deactivated (204)
+DELETE {{DPMS_HostAddress}}/api/Specialties/{{createSpecialty.response.body.$.id}}
+Authorization: Bearer {{token}}
+
+### Inactive specialty assignment (400)
+POST {{DPMS_HostAddress}}/api/Dentists
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "username": "fictional-inactive-test",
+  "password": "{{dentistPassword}}",
   "firstName": "Robin",
   "lastName": "Lake",
   "phoneNumber": "202-555-0123",
@@ -347,9 +496,11 @@ Content-Type: application/json
 
 ### List inactive dentists
 GET {{DPMS_HostAddress}}/api/Dentists?isActive=false
+Authorization: Bearer {{token}}
 
 ### List inactive specialties
 GET {{DPMS_HostAddress}}/api/Specialties?isActive=false
+Authorization: Bearer {{token}}
 
 ### Step 8A: missing username (400)
 POST {{DPMS_HostAddress}}/api/Auth/Login
@@ -394,7 +545,7 @@ Content-Type: application/json
   "password": "<fictional-input-intentionally-longer-than-the-seventy-two-byte-bcrypt-limit>"
 }
 
-### Invalid username (401) - requires Phase 8B database setup
+### Invalid username (401)
 POST {{DPMS_HostAddress}}/api/Auth/Login
 Content-Type: application/json
 
@@ -403,11 +554,11 @@ Content-Type: application/json
   "password": "<fictional-input>"
 }
 
-### Incorrect password (401) - requires Phase 8B database setup
+### Incorrect password (401)
 POST {{DPMS_HostAddress}}/api/Auth/Login
 Content-Type: application/json
 
 {
-  "username": "<phase-8b-test-username>",
+  "username": "{{username}}",
   "password": "<intentionally-incorrect-input>"
 }

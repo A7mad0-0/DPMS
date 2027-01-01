@@ -13,6 +13,12 @@ namespace DPMS.DbContexts
         {
             base.OnModelCreating(modelBuilder);
 
+            // Existing dentists may have no account. Each account belongs to at most one dentist.
+            modelBuilder.Entity<Dentist>()
+                .HasOne(x => x.User)
+                .WithOne()
+                .HasForeignKey<Dentist>(x => x.UserId);
+
             // Seeding
             modelBuilder.Entity<Lookup>().HasData(
 
@@ -46,5 +52,6 @@ namespace DPMS.DbContexts
         public DbSet<Specialty> Specialties { get; set; }
         public DbSet<Lookup> Lookups { get; set; }
         public DbSet<User> Users { get; set; }
+        public DbSet<Appointment> Appointments { get; set; }
     }
 }
