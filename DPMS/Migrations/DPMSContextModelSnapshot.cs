@@ -16,7 +16,7 @@ partial class DPMSContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231153228_AddUniqueIndexes";
+    public override string LastMigrationId => "20270101151451_PatientsLookupsRelation";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -78,6 +78,144 @@ partial class DPMSContextModelSnapshot : ModelSnapshot
                 b.ToTable("Dentists");
             });
 
+        modelBuilder.Entity("DPMS.Models.Lookup", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<int>("MajorCode")
+                    .HasColumnType("int");
+
+                b.Property<int>("MinorCode")
+                    .HasColumnType("int");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.HasKey("Id");
+
+                b.ToTable("Lookups");
+
+                b.HasData(
+                    new
+                    {
+                        Id = 1L,
+                        MajorCode = 0,
+                        MinorCode = 0,
+                        Name = "Patient Gender"
+                    },
+                    new
+                    {
+                        Id = 2L,
+                        MajorCode = 0,
+                        MinorCode = 1,
+                        Name = "Male"
+                    },
+                    new
+                    {
+                        Id = 3L,
+                        MajorCode = 0,
+                        MinorCode = 2,
+                        Name = "Female"
+                    },
+                    new
+                    {
+                        Id = 4L,
+                        MajorCode = 0,
+                        MinorCode = 3,
+                        Name = "Other"
+                    },
+                    new
+                    {
+                        Id = 5L,
+                        MajorCode = 0,
+                        MinorCode = 4,
+                        Name = "Prefer not to say"
+                    },
+                    new
+                    {
+                        Id = 6L,
+                        MajorCode = 1,
+                        MinorCode = 0,
+                        Name = "Appointment Status"
+                    },
+                    new
+                    {
+                        Id = 7L,
+                        MajorCode = 1,
+                        MinorCode = 1,
+                        Name = "Scheduled"
+                    },
+                    new
+                    {
+                        Id = 8L,
+                        MajorCode = 1,
+                        MinorCode = 2,
+                        Name = "Confirmed"
+                    },
+                    new
+                    {
+                        Id = 9L,
+                        MajorCode = 1,
+                        MinorCode = 3,
+                        Name = "Completed"
+                    },
+                    new
+                    {
+                        Id = 10L,
+                        MajorCode = 1,
+                        MinorCode = 4,
+                        Name = "Cancelled"
+                    },
+                    new
+                    {
+                        Id = 11L,
+                        MajorCode = 1,
+                        MinorCode = 5,
+                        Name = "No Show"
+                    },
+                    new
+                    {
+                        Id = 12L,
+                        MajorCode = 2,
+                        MinorCode = 0,
+                        Name = "Payment Method"
+                    },
+                    new
+                    {
+                        Id = 13L,
+                        MajorCode = 2,
+                        MinorCode = 1,
+                        Name = "Cash"
+                    },
+                    new
+                    {
+                        Id = 14L,
+                        MajorCode = 2,
+                        MinorCode = 2,
+                        Name = "Card"
+                    },
+                    new
+                    {
+                        Id = 15L,
+                        MajorCode = 2,
+                        MinorCode = 3,
+                        Name = "Bank Transfer"
+                    },
+                    new
+                    {
+                        Id = 16L,
+                        MajorCode = 2,
+                        MinorCode = 4,
+                        Name = "Insurance"
+                    });
+            });
+
         modelBuilder.Entity("DPMS.Models.Patient", b =>
             {
                 var id = b.Property<long>("Id")
@@ -102,10 +240,8 @@ partial class DPMSContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)");
 
-                b.Property<string>("Gender")
-                    .IsRequired()
-                    .HasMaxLength(30)
-                    .HasColumnType("nvarchar(30)");
+                b.Property<long>("GenderId")
+                    .HasColumnType("bigint");
 
                 b.Property<bool>("IsActive")
                     .HasColumnType("bit");
@@ -128,6 +264,8 @@ partial class DPMSContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2");
 
                 b.HasKey("Id");
+
+                b.HasIndex("GenderId");
 
                 b.HasIndex("NationalId")
                     .IsUnique()
@@ -173,6 +311,17 @@ partial class DPMSContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Specialty");
+            });
+
+        modelBuilder.Entity("DPMS.Models.Patient", b =>
+            {
+                b.HasOne("DPMS.Models.Lookup", "Gender")
+                    .WithMany()
+                    .HasForeignKey("GenderId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Gender");
             });
 #pragma warning restore 612, 618
     }

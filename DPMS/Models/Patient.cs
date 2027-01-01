@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
 
 namespace DPMS.Models
@@ -19,8 +20,11 @@ namespace DPMS.Models
 
         public DateOnly BirthDate { get; set; }
 
-        [StringLength(30)]
-        public string Gender { get; set; } = string.Empty;
+        [ForeignKey("Gender")]
+        public long GenderId { get; set; }
+
+        [DeleteBehavior(DeleteBehavior.Restrict)]
+        public Lookup? Gender { get; set; } // Navigation Property
 
         [StringLength(25)]
         public string PhoneNumber { get; set; } = string.Empty;

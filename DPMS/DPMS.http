@@ -22,8 +22,43 @@ Content-Type: application/json
   "firstName": "Ellis",
   "lastName": "Lake",
   "birthDate": "2999-01-01",
-  "gender": "Male",
+  "genderId": 2,
   "phoneNumber": "202-555-0107"
+}
+
+### Missing GenderId (400)
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": "Robin",
+  "lastName": "Lane",
+  "birthDate": "1992-06-15",
+  "phoneNumber": "202-555-0137"
+}
+
+### Null GenderId (400)
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": "Robin",
+  "lastName": "Lane",
+  "birthDate": "1992-06-15",
+  "genderId": null,
+  "phoneNumber": "202-555-0137"
+}
+
+### A legacy Gender string cannot replace GenderId (400)
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": "Robin",
+  "lastName": "Lane",
+  "birthDate": "1992-06-15",
+  "gender": "Male",
+  "phoneNumber": "202-555-0137"
 }
 
 ### Missing specialty name (400)
@@ -45,8 +80,8 @@ Content-Type: application/json
   "licenseNumber": "DENT-MOCK-001"
 }
 
-### The remaining examples require the Step 6 database. Run them in order on a fresh database.
-# Create a patient (201)
+### All remaining examples require the Phase 7B migration (PatientsLookupsRelation) to be applied first.
+# Run in order on a fresh database. Create a patient with GenderId = 3 (Female, 201).
 # @name createPatient
 POST {{DPMS_HostAddress}}/api/Patients
 Content-Type: application/json
@@ -56,22 +91,121 @@ Content-Type: application/json
   "lastName": "Birch",
   "nationalId": "MOCK-006",
   "birthDate": "1994-03-21",
-  "gender": "Female",
+  "genderId": 3,
   "phoneNumber": "202-555-0106",
   "email": "lena.birch@example.com",
   "address": "8 Example Street, Sampletown"
 }
 
+### Create a patient with GenderId = 2 (Male, 201)
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": "Ellis",
+  "lastName": "Lake",
+  "birthDate": "1990-08-10",
+  "genderId": 2,
+  "phoneNumber": "202-555-0107"
+}
+
+### Create a patient with GenderId = 4 (Other, 201)
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": "Morgan",
+  "lastName": "Reed",
+  "birthDate": "1991-02-11",
+  "genderId": 4,
+  "phoneNumber": "202-555-0108"
+}
+
+### Create a patient with GenderId = 5 (Prefer not to say, 201)
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": "Sam",
+  "lastName": "Brooks",
+  "birthDate": "1993-04-18",
+  "genderId": 5,
+  "phoneNumber": "202-555-0109"
+}
+
+### Nonexistent GenderId (400)
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": "Robin",
+  "lastName": "Lane",
+  "birthDate": "1992-06-15",
+  "genderId": 99999,
+  "phoneNumber": "202-555-0137"
+}
+
+### Patient Gender group header (400)
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": "Robin",
+  "lastName": "Lane",
+  "birthDate": "1992-06-15",
+  "genderId": 1,
+  "phoneNumber": "202-555-0137"
+}
+
+### Appointment Status group header (400)
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": "Robin",
+  "lastName": "Lane",
+  "birthDate": "1992-06-15",
+  "genderId": 6,
+  "phoneNumber": "202-555-0137"
+}
+
+### Appointment Status option (Scheduled, 400)
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": "Robin",
+  "lastName": "Lane",
+  "birthDate": "1992-06-15",
+  "genderId": 7,
+  "phoneNumber": "202-555-0137"
+}
+
+### Payment Method option (Cash, 400)
+POST {{DPMS_HostAddress}}/api/Patients
+Content-Type: application/json
+
+{
+  "firstName": "Robin",
+  "lastName": "Lane",
+  "birthDate": "1992-06-15",
+  "genderId": 13,
+  "phoneNumber": "202-555-0137"
+}
+
 ### List active patients (default)
 GET {{DPMS_HostAddress}}/api/Patients
 
+### Search active patients by GenderId
+GET {{DPMS_HostAddress}}/api/Patients?genderId=2
+
 ### Combine patient name, phone number, gender and status filters
-GET {{DPMS_HostAddress}}/api/Patients?name=bIRch&phoneNumber=0106&gender=female&isActive=true
+GET {{DPMS_HostAddress}}/api/Patients?name=bIRch&phoneNumber=0106&genderId=3&isActive=true
 
 ### Get the created patient
 GET {{DPMS_HostAddress}}/api/Patients/{{createPatient.response.body.$.id}}
 
-### Update the created patient (200)
+### Update the created patient's GenderId from 3 to 5 (200)
 PUT {{DPMS_HostAddress}}/api/Patients/{{createPatient.response.body.$.id}}
 Content-Type: application/json
 
@@ -80,7 +214,7 @@ Content-Type: application/json
   "lastName": "Birch",
   "nationalId": "MOCK-006",
   "birthDate": "1994-03-21",
-  "gender": "Female",
+  "genderId": 5,
   "phoneNumber": "202-555-0116",
   "email": "lena.birch@example.com",
   "address": "10 Example Street, Sampletown"
@@ -95,7 +229,7 @@ Content-Type: application/json
   "lastName": "Lake",
   "nationalId": "mock-006",
   "birthDate": "1990-08-10",
-  "gender": "Male",
+  "genderId": 2,
   "phoneNumber": "202-555-0107"
 }
 

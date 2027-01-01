@@ -9,7 +9,8 @@ namespace DPMS.DTOs.PatientDto
         public string FullName { get; set; } = string.Empty;
 
         public DateOnly BirthDate { get; set; }
-        public string Gender { get; set; } = string.Empty;
+        public long GenderId { get; set; }
+        public string? GenderName { get; set; }
         public string PhoneNumber { get; set; } = string.Empty;
         public string? Email { get; set; }
         public string? Address { get; set; }

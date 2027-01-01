@@ -4,7 +4,7 @@ namespace DPMS.DTOs.PatientDto
     {
         public string? Name { get; set; }
         public string? PhoneNumber { get; set; }
-        public string? Gender { get; set; }
+        public long? GenderId { get; set; }
         public bool? IsActive { get; set; }
     }
 }

@@ -20,8 +20,7 @@ namespace DPMS.DTOs.PatientDto
         public DateOnly? BirthDate { get; set; }
 
         [Required]
-        [StringLength(30)]
-        public string Gender { get; set; } = string.Empty;
+        public long? GenderId { get; set; }
 
         [Required]
         [Phone]
